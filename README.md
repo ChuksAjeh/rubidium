@@ -10,12 +10,12 @@ my C++20 trading-stack project.
 ## Status
 
 **Design.** There is no gateway code yet. This repository holds
-the plan, the module layout, and an empty Java 21 Gradle build
+the plan, the module layout, and an empty Java 21 Maven build
 with CI, ready for the first module and its tests.
 
 ## Planned modules
 
-Each top-level folder is its own Gradle subproject:
+Each top-level folder is its own Maven module:
 
 | Module        | Purpose                                                   | Status  |
 |---------------|-----------------------------------------------------------|---------|
@@ -27,17 +27,17 @@ Each top-level folder is its own Gradle subproject:
 
 ## Tech stack
 
-- **Java 21**, built with **Gradle** (Kotlin DSL; the wrapper is
-  included, so nothing else needs installing)
+- **Java 21**, built with **Maven** (the Maven Wrapper is included,
+  so only a JDK needs installing)
 - **JUnit 6** for tests
-- Shared build settings live in
-  [`buildSrc`](buildSrc/src/main/kotlin/rubidium.java-conventions.gradle.kts):
-  the Java 21 toolchain, JUnit, and warnings treated as errors
+- Shared build settings live in the parent [`pom.xml`](pom.xml):
+  Java 21, JUnit, pinned plugin versions, and compiler warnings
+  treated as errors
 
 ## Building
 
 ```bash
-./gradlew build
+./mvnw verify
 ```
 
 CI runs the same command on every push and pull request.
@@ -52,6 +52,6 @@ Learnings will be tracked as dated devlogs in
 The Java in this repository is written by me. For this project,
 AI has been used for the following:
 
-- Scaffolding: the Gradle build, the CI workflow, and this README
+- Scaffolding: the Maven build, the CI workflow, and this README
 - Checking the project structure
 - As a rubber duck, alongside the documentation
