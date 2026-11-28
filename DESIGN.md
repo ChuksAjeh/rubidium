@@ -159,13 +159,19 @@ buffer allocated once, so nothing is allocated per message.
 ## 9. The zero-GC boundary
 
 The claim is scoped to the **core thread**: risk, matching and the
-journal. In steady state that code allocates nothing, which is shown
-with a GC log containing no collections after warm-up and a JFR
-allocation profile with no allocation in core frames.
+journal. In steady state that code allocates nothing.
 
 The gateway is **outside** the claim while it uses QuickFIX/J, which
 allocates per message. It comes inside the boundary only once Artio
 replaces it. An honest boundary is easier to defend than an overclaim.
+
+How it is shown: GC is JVM-wide, so while QuickFIX/J runs in the same
+JVM its garbage will still cause collections in a full-gateway run.
+Until Artio is in, the evidence is a JFR allocation profile with no
+allocation in core-thread frames, and a GC log with no collections
+after warm-up from the core loop run on its own (driven through the
+inbound ring, with no FIX). Once Artio is in, the full-gateway GC log
+is the evidence.
 
 How the core stays allocation-free: flyweights over direct buffers
 instead of message objects; pooled order objects; primitive-keyed

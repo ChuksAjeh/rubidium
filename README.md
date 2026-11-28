@@ -24,7 +24,7 @@ Nothing below has been measured or built yet. Each row changes from
 
 | Result | Evidence | Status |
 |---|---|---|
-| Zero GC in steady state on the core thread (risk, matching, journal) | GC log with no collections after warm-up; JFR allocation profile | *pending* |
+| Zero GC in steady state on the core thread (risk, matching, journal) | JFR profile with no allocation in core-thread frames; GC log with no collections after warm-up from the core loop run on its own | *pending* |
 | Per-hop and end-to-end latency percentiles at a stated rate | HdrHistogram output from an open-model load generator, with hardware and JVM flags | *pending* |
 | Test counts | Unit, property and FIX acceptance tests, run in CI | *pending* |
 | End-of-day reconciliation with zero breaks, and injected breaks caught | Breaks report on a clean run, and on runs with a deleted and a duplicated fill | *pending* |
