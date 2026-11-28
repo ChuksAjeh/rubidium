@@ -13,12 +13,24 @@
   <description>A FIX order gateway in Java 21: in-line pre-trade risk, a single-writer core and a garbage-free hot path.</description>
   <url>https://github.com/ChuksAjeh/rubidium</url>
 
+  <!--
+    Dependency direction (an arrow means "depends on"):
+      risk -> model
+      core -> risk -> model        (risk runs in-line on the core thread)
+      fix-gateway -> core          (the gateway owns main and the ring wiring)
+      bench -> core                (benchmarks the hot-path code)
+      acceptance -> fix-gateway    (test scope: drives the gateway over FIX)
+    position and loadgen stand alone: they talk to the gateway over the wire.
+  -->
   <modules>
-    <module>fix-gateway</module>
+    <module>model</module>
     <module>risk</module>
     <module>core</module>
+    <module>fix-gateway</module>
     <module>position</module>
+    <module>loadgen</module>
     <module>bench</module>
+    <module>acceptance</module>
   </modules>
 
   <properties>
@@ -76,6 +88,11 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.6.1</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-failsafe-plugin</artifactId>
           <version>3.6.1</version>
         </plugin>
         <plugin>
