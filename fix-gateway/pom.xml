@@ -12,4 +12,11 @@
 
   <artifactId>rubidium-fix-gateway</artifactId>
   <name>Rubidium FIX gateway</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>dev.chuksajeh.rubidium</groupId>
+      <artifactId>rubidium-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>  </dependencies>
 </project>

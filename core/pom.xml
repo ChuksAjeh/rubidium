@@ -12,4 +12,11 @@
 
   <artifactId>rubidium-core</artifactId>
   <name>Rubidium core</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>dev.chuksajeh.rubidium</groupId>
+      <artifactId>rubidium-risk</artifactId>
+      <version>${project.version}</version>
+    </dependency>  </dependencies>
 </project>
