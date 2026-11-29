@@ -5,3 +5,7 @@ target/
 .classpath
 .project
 .settings/
+
+# Downloaded market data (LOBSTER): never committed. See data/README.md.
+data/*
+!data/README.md
