@@ -13,11 +13,51 @@
   <artifactId>rubidium-bench</artifactId>
   <name>Rubidium bench</name>
 
+  <!--
+    This module holds two kinds of harness, and neither runs during
+    ./mvnw verify. Both are built into runnable jars and run by hand.
+
+    JCStress (set up here, no tests yet)
+      Coordinates: org.openjdk.jcstress:jcstress-core:0.16, the latest
+      release on Maven Central (checked 29 November 2026; 0.16 dates from
+      February 2023 and is still current). It is not a Maven plugin. The
+      usual set-up, from OpenJDK's jcstress-java-test-archetype, is:
+        - tests are ordinary classes in src/main/java, annotated with
+          @JCStressTest;
+        - jcstress-core's annotation processor generates the test
+          harness at compile time and lists the tests in META-INF/TestList;
+        - maven-shade-plugin builds an uber-jar whose main class is
+          org.openjdk.jcstress.Main.
+      Build and run:
+        ./mvnw -pl bench -am package
+        java -jar bench/target/rubidium-bench-0.1.0-SNAPSHOT-jcstress.jar
+      Add -t <regex> to pick tests, and -m quick for a short run.
+      Until the first @JCStressTest exists the jar stops at start-up with
+      a NullPointerException, because META-INF/TestList is not generated.
+      The shaded jar is attached with a "jcstress" classifier so the
+      module's plain jar stays as it is, and a JMH uber-jar can be added
+      later as a second shade execution with its own classifier.
+
+    JMH (not added yet)
+      Add org.openjdk.jmh:jmh-core, list jmh-generator-annprocess under
+      annotationProcessorPaths below, and add a second shade execution
+      with mainClass org.openjdk.jmh.Main and the "benchmarks" classifier.
+  -->
+
+  <properties>
+    <jcstress.version>0.16</jcstress.version>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>dev.chuksajeh.rubidium</groupId>
       <artifactId>rubidium-core</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.openjdk.jcstress</groupId>
+      <artifactId>jcstress-core</artifactId>
+      <version>${jcstress.version}</version>
     </dependency>
   </dependencies>
 
@@ -28,20 +68,55 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <configuration>
           <!--
-            Why this module differs from the parent: JMH (not added yet) runs
-            an annotation processor that generates benchmark harness classes
-            into target/generated-sources/annotations. That code is not ours
-            and does not compile cleanly under -Xlint:all, so failing on
+            Why this module differs from the parent: JMH and JCStress both
+            run annotation processors that generate harness classes into
+            target/generated-sources/annotations. That code is not ours and
+            does not compile cleanly under -Xlint:all, so failing on
             warnings here would break the build for reasons outside our
             control. Warnings are still reported; they just do not fail this
             module. Every other module keeps warnings as errors.
-
-            When JMH is added: on JDK 23 and later, javac no longer runs
-            annotation processors found on the classpath by default, so also
-            list jmh-generator-annprocess under <annotationProcessorPaths>.
           -->
           <failOnWarning>false</failOnWarning>
+          <!--
+            Processors are listed explicitly rather than found on the
+            classpath: from JDK 23, javac no longer runs classpath
+            processors by default. Once this list exists, only the
+            processors in it run, so JMH's must be added here too.
+          -->
+          <annotationProcessorPaths>
+            <path>
+              <groupId>org.openjdk.jcstress</groupId>
+              <artifactId>jcstress-core</artifactId>
+              <version>${jcstress.version}</version>
+            </path>
+          </annotationProcessorPaths>
         </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>jcstress</id>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <shadedArtifactAttached>true</shadedArtifactAttached>
+              <shadedClassifierName>jcstress</shadedClassifierName>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>org.openjdk.jcstress.Main</mainClass>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">
+                  <resource>META-INF/TestList</resource>
+                </transformer>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

@@ -20,7 +20,8 @@
       fix-gateway -> core          (the gateway owns main and the ring wiring)
       bench -> core                (benchmarks the hot-path code)
       acceptance -> fix-gateway    (test scope: drives the gateway over FIX)
-    position and loadgen stand alone: they talk to the gateway over the wire.
+      position -> core             (JournalReader only, for reconciliation)
+      loadgen -> model             (message types; talks to the gateway over FIX)
   -->
   <modules>
     <module>model</module>
@@ -99,6 +100,11 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-jar-plugin</artifactId>
           <version>3.5.1</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-shade-plugin</artifactId>
+          <version>3.6.2</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>

@@ -1,13 +1,17 @@
 # Architecture decision records
 
-One record per significant decision, numbered in the order they are
-made. Copy [`0000-template.md`](0000-template.md) for a new one.
+One record per significant decision. Copy
+[`0000-template.md`](0000-template.md) for a new one. The stubs below
+are the decisions the design plan names; each is written when its step
+is reached, before the code.
 
-| Record | Status |
-|---|---|
-| [0001. Single-writer core](0001-single-writer-core.md) | Proposed |
-| [0002. Fixed-point prices](0002-fixed-point-prices.md) | Proposed |
-| [0003. Journal format](0003-journal-format.md) | Proposed |
-| [0004. FIX engine: QuickFIX/J first, then Artio](0004-fix-engine.md) | Proposed |
-| [0005. Drop-copy transport](0005-drop-copy-transport.md) | Proposed |
-| [0006. Own SPSC ring or Agrona](0006-spsc-ring.md) | Proposed |
+| Record | Plan step | Status |
+|---|---|---|
+| [0001. Single-writer core](0001-single-writer-core.md) | 4 | Proposed |
+| [0002. Fixed-point prices](0002-fixed-point-prices.md) | 1 | Proposed |
+| [0003. Binary message layout](0003-binary-message-layout.md) | 4 | Proposed |
+| [0004. Journal format](0004-journal-format.md) | 4 | Proposed |
+| [0005. The ring's design: padding and memory ordering](0005-ring-design.md) | 4 | Proposed |
+| [0006. FIX engine: QuickFIX/J first, then Artio, and the media driver](0006-fix-engine.md) | 5, 7 | Proposed |
+| [0007. Kafka drop copy: key, serialisation and delivery guarantee](0007-kafka-drop-copy.md) | 9 | Proposed |
+| [0008. The venue's price-level structure](0008-venue-price-levels.md) | 3 | Proposed |

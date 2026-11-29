@@ -12,4 +12,13 @@
 
   <artifactId>rubidium-position</artifactId>
   <name>Rubidium position</name>
+
+  <!-- For JournalReader only, used by the end-of-day reconciliation. No QuickFIX/J: the drop copy arrives over Kafka. -->
+  <dependencies>
+    <dependency>
+      <groupId>dev.chuksajeh.rubidium</groupId>
+      <artifactId>rubidium-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+  </dependencies>
 </project>
