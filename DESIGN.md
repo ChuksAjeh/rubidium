@@ -17,7 +17,7 @@ end of day.
 
 The point is the engineering of the order path: an explicit order
 lifecycle, in-line risk, a deterministic single-writer core, a hot path
-that produces no garbage, and latency measured honestly.
+with no garbage collection, and latency is measured.
 
 ## 2. Scope and limits
 
@@ -51,7 +51,7 @@ The config file (YAML) holds the instruments, a reference price per
 instrument, and the accounts with their risk limits.
 
 **Tests are separate from both sources.** Acceptance tests send exact,
-hand-written orders, because a test must hit, say, the notional limit
+handwritten orders, because a test must hit, say, the notional limit
 exactly. Real data is for load and realism; tests are for correctness.
 They use two clients: **QuickFIX/J** for well-formed FIX, and a small
 **raw FIX test client** that writes hand-built bytes to a socket for the
