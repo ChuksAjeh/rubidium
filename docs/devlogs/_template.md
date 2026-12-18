@@ -1,4 +1,4 @@
-## Devlog - yyyy-mm-dd - Heading
+## Devlog - dd-mm-yyyy - Heading
 
 ### Learnings Heading:
 

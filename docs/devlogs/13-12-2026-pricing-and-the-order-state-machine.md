@@ -1,6 +1,6 @@
-## Devlog - 2026-12-13/2026-12-15 - Pricing and the Order State Machine
+## Devlog - 13-12-2026/15-12-2026 - Pricing and the Order State Machine
 
-### Learnings Heading:
+### Learnings:
 
 This is linked to ADR [0002-fixed-point-prices](../adr/0002-fixed-point-prices.md)
 and ADR [0009-order-state-machine](../adr/0009-order-state-machine.md)
