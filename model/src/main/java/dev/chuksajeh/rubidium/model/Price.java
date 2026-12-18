@@ -21,15 +21,25 @@ public final class Price {
         if (buf == null || buf.length == 0) {
             return -1;
         }
+
+        if(off+len > buf.length) {
+            return -1;
+        }
+
+        if (off< 0 || len < 0) {
+            return -1;
+        }
+
         long result = 0;
-        int decimals = -1;
+        int decimals = 0;
         boolean decimalFound = false;
         for (int i = off; i < off + len; i++) {
             if (buf[i] >= '0' && buf[i] <= '9') {
                 int digit = buf[i] - '0';
                 result = result * 10 + digit;
-            }else{
+            }else if (buf[i] == '.') {
                 decimalFound = true;
+                continue;
             }
             if (decimalFound) {
                 decimals++;
@@ -38,7 +48,9 @@ public final class Price {
         if (decimals > SCALE_DIGITS) {
             return -1;
         }
-        return result * SCALE_TABLE[decimals];
+        //we need to scale pad depending on number of decimals. e.g 100 = no decimals needs 4 for 1000000.
+        int requiredPad = SCALE_DIGITS - decimals;
+        return result * SCALE_TABLE[requiredPad];
     }
 
     /**
