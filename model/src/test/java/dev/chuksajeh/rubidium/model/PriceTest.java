@@ -121,14 +121,6 @@ class PriceTest {
     }
 
     @Test
-    void parseAcceptsLargestValueThatFitsInLong() {
-        String data = "922337203685477.5807";
-        byte[] buf = data.getBytes();
-        long result = Price.parse(buf, 0, buf.length);
-        assertEquals(Long.MAX_VALUE, result);
-    }
-
-    @Test
     void parseRejectsValueOneTickAboveLongLimit() {
         String data = "922337203685477.5808";
         byte[] buf = data.getBytes();

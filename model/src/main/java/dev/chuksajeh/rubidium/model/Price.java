@@ -4,6 +4,8 @@ public final class Price {
     public static final long SCALE = 10_000L;
     private static final int SCALE_DIGITS = 4;
     private static final int[] SCALE_TABLE = {1, 10, 100, 1000, 10000};
+    public static final int REJECT_CODE = -1;
+    public static final long BOUNDED_MAX = 920_000_000_000_000L;
 
     private Price() {
     }
@@ -15,42 +17,57 @@ public final class Price {
     public static long parse(byte[] buf, int off, int len) {
         // no data to read even if buffer is not empty.
         if (len == 0 && off == 0) {
-            return -1;
+            return REJECT_CODE;
         }
         // empty buffer so no data to parse.
         if (buf == null || buf.length == 0) {
-            return -1;
+            return REJECT_CODE;
         }
 
-        if(off+len > buf.length) {
-            return -1;
+        if (off + len > buf.length) {
+            return REJECT_CODE;
         }
 
-        if (off< 0 || len < 0) {
-            return -1;
+        if (off < 0 || len < 0) {
+            return REJECT_CODE;
         }
 
         long result = 0;
         int decimals = 0;
         boolean decimalFound = false;
         for (int i = off; i < off + len; i++) {
-            if (buf[i] >= '0' && buf[i] <= '9') {
+            if (buf[i] == '-') {
+                return REJECT_CODE;
+            }
+            boolean isDigit = buf[i] >= '0' && buf[i] <= '9';
+            boolean isLetter = buf[i] >= 'a' && buf[i] <= 'z';
+            if (isDigit && !isLetter) {
                 int digit = buf[i] - '0';
-                result = result * 10 + digit;
-            }else if (buf[i] == '.') {
+                if (!(result > (BOUNDED_MAX - digit) / 10)) {
+                    result = result * 10 + digit;
+                } else {
+                    return REJECT_CODE;
+                }
+
+            } else if (buf[i] == '.' && !decimalFound) {
                 decimalFound = true;
                 continue;
+            } else if (buf[i] == '.' && decimalFound) { // we must have
+                return REJECT_CODE;
+            } else {
+                return REJECT_CODE;
             }
             if (decimalFound) {
                 decimals++;
             }
         }
         if (decimals > SCALE_DIGITS) {
-            return -1;
+            return REJECT_CODE;
         }
         //we need to scale pad depending on number of decimals. e.g 100 = no decimals needs 4 for 1000000.
         int requiredPad = SCALE_DIGITS - decimals;
-        return result * SCALE_TABLE[requiredPad];
+        long scaledResult = result * SCALE_TABLE[requiredPad];
+        return scaledResult == 0 ? REJECT_CODE : scaledResult;
     }
 
     /**
