@@ -1,11 +1,10 @@
 package dev.chuksajeh.rubidium.model;
 
 public final class Price {
-    public static final long SCALE = 10_000L;
     private static final int SCALE_DIGITS = 4;
     private static final int[] SCALE_TABLE = {1, 10, 100, 1000, 10000};
     public static final int REJECT_CODE = -1;
-    public static final long BOUNDED_MAX = 920_000_000_000_000L;
+    public static final long BOUNDED_MAX = 1_000_000_000L;
 
     private Price() {
     }
@@ -64,9 +63,13 @@ public final class Price {
         if (decimals > SCALE_DIGITS) {
             return REJECT_CODE;
         }
-        //we need to scale pad depending on number of decimals. e.g 100 = no decimals needs 4 for 1000000.
+        //we need to scale pad depending on number of decimals. e.g. 100 = no decimals needs 4 for 1000000.
+
         int requiredPad = SCALE_DIGITS - decimals;
-        long scaledResult = result * SCALE_TABLE[requiredPad];
+        long scaledResult = Math.multiplyExact(result, SCALE_TABLE[requiredPad]);
+        if (scaledResult > BOUNDED_MAX) {
+            return REJECT_CODE;
+        }
         return scaledResult == 0 ? REJECT_CODE : scaledResult;
     }
 

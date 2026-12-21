@@ -145,6 +145,58 @@ class PriceTest {
     }
 
     @Test
+    void parseAcceptsWholeValueAtBound() {
+        String data = "100000";
+        byte[] buf = data.getBytes();
+        long result = Price.parse(buf, 0, buf.length);
+        assertEquals(1000000000, result);
+    }
+
+    @Test
+    void parseAcceptsValueAtBoundWithFourDecimals() {
+        String data = "100000.0000";
+        byte[] buf = data.getBytes();
+        long result = Price.parse(buf, 0, buf.length);
+        assertEquals(1000000000, result);
+    }
+
+    @Test
+    void parseRejectsValueOneTickAboveBound() {
+        String data = "100000.0001";
+        byte[] buf = data.getBytes();
+        long result = Price.parse(buf, 0, buf.length);
+        assertEquals(REJECTED_EXPECTED, result);
+    }
+
+    @Test
+    void parseRejectsWholeValueOneAboveBound() {
+        String data = "100001";
+        byte[] buf = data.getBytes();
+        long result = Price.parse(buf, 0, buf.length);
+        assertEquals(REJECTED_EXPECTED, result);
+    }
+
+    @Test
+    void parseGivesSameValueRegardlessOfTrailingZeros() {
+        String data = "99999.9";
+        String paddedData = "99999.9000";
+        byte[] buf = data.getBytes();
+        byte[] paddedBuf = paddedData.getBytes();
+        long result = Price.parse(buf, 0, buf.length);
+        long paddedResult = Price.parse(paddedBuf, 0, paddedBuf.length);
+        assertEquals(999999000, result);
+        assertEquals(result, paddedResult);
+    }
+
+    @Test
+    void parseRejectsZeroLengthAtOffset() {
+        String data = "44=101.25";
+        byte[] buf = data.getBytes();
+        long result = Price.parse(buf, 3, 0);
+        assertEquals(REJECTED_EXPECTED, result);
+    }
+
+    @Test
     void parseAllocatedBytesCountDoesNotChange() {
         // built before measuring, so its allocation is not counted
         byte[] buf = "101.25".getBytes();
