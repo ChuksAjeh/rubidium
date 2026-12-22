@@ -5,7 +5,6 @@ import dev.chuksajeh.rubidium.model.enums.ErrorCode;
 public final class Price {
     private static final int SCALE_DIGITS = 4;
     private static final int[] SCALE_TABLE = {1, 10, 100, 1000, 10000};
-    public static final int REJECT_CODE = -1;
     public static final long BOUNDED_MAX = 1_000_000_000L;
 
     private Price() {
@@ -13,24 +12,22 @@ public final class Price {
 
     /**
      * Reads text bytes from a buffer and a returns a long - the scaled price,
-     * or a negative reject code
+     * or a negative reject code (an ErrorCode value).
+     * A null buffer or a slice outside it is a bug in the caller, not bad client input, so it throws.
      **/
     public static long parse(byte[] buf, int off, int len) {
-        // no data to read even if buffer is not empty.
-        if (len == 0 && off == 0) {
-            return REJECT_CODE;
-        }
-        // empty buffer so no data to parse.
-        if (buf == null || buf.length == 0) {
-            return REJECT_CODE;
+        if (buf == null) {
+            throw new NullPointerException("buf is null");
         }
 
-        if (off + len > buf.length) {
-            return REJECT_CODE;
+        // off > buf.length - len is the overflow-safe form of off + len > buf.length.
+        if (off < 0 || len < 0 || off > buf.length - len) {
+            throw new IndexOutOfBoundsException("off " + off + ", len " + len + " is outside buf of length " + buf.length);
         }
 
-        if (off < 0 || len < 0) {
-            return REJECT_CODE;
+        // no data to read, wherever the offset is.
+        if (len == 0) {
+            return ErrorCode.EMPTY.value();
         }
 
         long result = 0;
@@ -38,41 +35,37 @@ public final class Price {
         boolean decimalFound = false;
         for (int i = off; i < off + len; i++) {
             if (buf[i] == '-') {
-                return ErrorCode.NEGATIVE_OR_ZERO.getValue();
+                return i == off ? ErrorCode.NEGATIVE_OR_ZERO.value() : ErrorCode.JUNK.value();
             }
             boolean isDigit = buf[i] >= '0' && buf[i] <= '9';
-            boolean isLetter = buf[i] >= 'a' && buf[i] <= 'z';
-            if (isDigit && !isLetter) {
+            if (isDigit) {
+                if (decimals == SCALE_DIGITS) {
+                    return ErrorCode.TOO_MANY_DECIMALS.value();
+                }
                 int digit = buf[i] - '0';
                 if (!(result > (BOUNDED_MAX - digit) / 10)) {
                     result = result * 10 + digit;
                 } else {
-                    return REJECT_CODE;
+                    return ErrorCode.OVER_BOUND.value();
                 }
 
             } else if (buf[i] == '.' && !decimalFound) {
                 decimalFound = true;
                 continue;
-            } else if (buf[i] == '.' && decimalFound) { // we must have
-                return REJECT_CODE;
             } else {
-                return REJECT_CODE;
+                return ErrorCode.JUNK.value();
             }
             if (decimalFound) {
                 decimals++;
             }
         }
-        if (decimals > SCALE_DIGITS) {
-            return REJECT_CODE;
-        }
         //we need to scale pad depending on number of decimals. e.g. 100 = no decimals needs 4 for 1000000.
-
         int requiredPad = SCALE_DIGITS - decimals;
         long scaledResult = Math.multiplyExact(result, SCALE_TABLE[requiredPad]);
         if (scaledResult > BOUNDED_MAX) {
-            return REJECT_CODE;
+            return ErrorCode.OVER_BOUND.value();
         }
-        return scaledResult == 0 ? REJECT_CODE : scaledResult;
+        return scaledResult == 0 ? ErrorCode.NEGATIVE_OR_ZERO.value() : scaledResult;
     }
 
     /**

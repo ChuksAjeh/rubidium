@@ -1,17 +1,18 @@
 package dev.chuksajeh.rubidium.model;
 
+import dev.chuksajeh.rubidium.model.enums.ErrorCode;
 import org.junit.jupiter.api.Test;
 
 import java.lang.management.ManagementFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PriceTest {
 
 
     public static final int PARSE_EXPECTED = 1012500;
-    public static final int REJECTED_EXPECTED = -1;
 
     @Test
     void parseNoOffset() {
@@ -77,7 +78,7 @@ class PriceTest {
         String data = "101.25";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, 0);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.EMPTY.value(), result);
     }
 
     @Test
@@ -85,7 +86,7 @@ class PriceTest {
         String data = "-5";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, 2);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.NEGATIVE_OR_ZERO.value(), result);
     }
 
     @Test
@@ -93,7 +94,7 @@ class PriceTest {
         String data = "1a1";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, 3);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.JUNK.value(), result);
     }
 
     @Test
@@ -101,7 +102,7 @@ class PriceTest {
         String data = "1.2.3";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, 5);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.JUNK.value(), result);
     }
 
     @Test
@@ -109,7 +110,7 @@ class PriceTest {
         String data = "0.00";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, 3);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.NEGATIVE_OR_ZERO.value(), result);
     }
 
     @Test
@@ -117,7 +118,7 @@ class PriceTest {
         String data = "101.23456";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, 9);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.TOO_MANY_DECIMALS.value(), result);
     }
 
     @Test
@@ -125,7 +126,7 @@ class PriceTest {
         String data = "922337203685477.5808";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, buf.length);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.OVER_BOUND.value(), result);
     }
 
     @Test
@@ -133,7 +134,7 @@ class PriceTest {
         String data = "922337203685478";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, buf.length);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.OVER_BOUND.value(), result);
     }
 
     @Test
@@ -141,7 +142,7 @@ class PriceTest {
         String data = "99999999999999999999";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, buf.length);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.OVER_BOUND.value(), result);
     }
 
     @Test
@@ -165,7 +166,7 @@ class PriceTest {
         String data = "100000.0001";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, buf.length);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.OVER_BOUND.value(), result);
     }
 
     @Test
@@ -173,7 +174,7 @@ class PriceTest {
         String data = "100001";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 0, buf.length);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.OVER_BOUND.value(), result);
     }
 
     @Test
@@ -193,7 +194,71 @@ class PriceTest {
         String data = "44=101.25";
         byte[] buf = data.getBytes();
         long result = Price.parse(buf, 3, 0);
-        assertEquals(REJECTED_EXPECTED, result);
+        assertEquals(ErrorCode.EMPTY.value(), result);
+    }
+
+    @Test
+    void parseRejectsDashInsideValueAsJunk() {
+        String data = "1-2";
+        byte[] buf = data.getBytes();
+        long result = Price.parse(buf, 0, buf.length);
+        assertEquals(ErrorCode.JUNK.value(), result);
+    }
+
+    @Test
+    void parseRejectsTrailingDashAsJunk() {
+        String data = "5-";
+        byte[] buf = data.getBytes();
+        long result = Price.parse(buf, 0, buf.length);
+        assertEquals(ErrorCode.JUNK.value(), result);
+    }
+
+    @Test
+    void parseRejectsLongDecimalTailAsTooManyDecimals() {
+        String data = "1.000000000000";
+        byte[] buf = data.getBytes();
+        long result = Price.parse(buf, 0, buf.length);
+        assertEquals(ErrorCode.TOO_MANY_DECIMALS.value(), result);
+    }
+
+    @Test
+    void parseRejectsEmptyBuffer() {
+        byte[] buf = new byte[0];
+        long result = Price.parse(buf, 0, 0);
+        assertEquals(ErrorCode.EMPTY.value(), result);
+    }
+
+    @Test
+    void parseThrowsOnNullBuffer() {
+        assertThrows(NullPointerException.class, () -> Price.parse(null, 0, 0));
+    }
+
+    @Test
+    void parseThrowsOnNegativeOffset() {
+        String data = "101.25";
+        byte[] buf = data.getBytes();
+        assertThrows(IndexOutOfBoundsException.class, () -> Price.parse(buf, -1, 6));
+    }
+
+    @Test
+    void parseThrowsOnNegativeLength() {
+        String data = "101.25";
+        byte[] buf = data.getBytes();
+        assertThrows(IndexOutOfBoundsException.class, () -> Price.parse(buf, 0, -1));
+    }
+
+    @Test
+    void parseThrowsWhenSliceRunsPastBufferEnd() {
+        String data = "101.25";
+        byte[] buf = data.getBytes();
+        assertThrows(IndexOutOfBoundsException.class, () -> Price.parse(buf, 3, 4));
+    }
+
+    @Test
+    void parseThrowsWhenOffsetPlusLengthWouldOverflowInt() {
+        String data = "101.25";
+        byte[] buf = data.getBytes();
+        assertThrows(IndexOutOfBoundsException.class, () -> Price.parse(buf, Integer.MAX_VALUE, 1));
     }
 
     @Test
