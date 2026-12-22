@@ -1,5 +1,7 @@
 package dev.chuksajeh.rubidium.model;
 
+import dev.chuksajeh.rubidium.model.enums.ErrorCode;
+
 public final class Price {
     private static final int SCALE_DIGITS = 4;
     private static final int[] SCALE_TABLE = {1, 10, 100, 1000, 10000};
@@ -36,7 +38,7 @@ public final class Price {
         boolean decimalFound = false;
         for (int i = off; i < off + len; i++) {
             if (buf[i] == '-') {
-                return REJECT_CODE;
+                return ErrorCode.NEGATIVE_OR_ZERO.getValue();
             }
             boolean isDigit = buf[i] >= '0' && buf[i] <= '9';
             boolean isLetter = buf[i] >= 'a' && buf[i] <= 'z';
