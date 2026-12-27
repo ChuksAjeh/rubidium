@@ -8,7 +8,7 @@ is reached, before the code.
 | Record | Plan step | Status |
 |---|---|---|
 | [0001. Single-writer core](0001-single-writer-core.md) | 4 | Proposed |
-| [0002. Fixed-point prices](0002-fixed-point-prices.md) | 1 | Proposed |
+| [0002. Fixed-point prices](0002-fixed-point-prices.md) | 1 | Accepted |
 | [0003. Binary message layout](0003-binary-message-layout.md) | 4 | Proposed |
 | [0004. Journal format](0004-journal-format.md) | 4 | Proposed |
 | [0005. The ring's design: padding and memory ordering](0005-ring-design.md) | 4 | Proposed |

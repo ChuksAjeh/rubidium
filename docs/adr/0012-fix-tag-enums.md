@@ -5,60 +5,69 @@
 
 ## Context
 
-Several FIX tags hold a single character that stands for
+Some FIX tags hold a single character that stands for
 something, e.g. 54=1 is Buy. The gateway reads some of these
-from the client on the hot path and sends others back. We
-need to turn the character into something the core can use,
+from the client on the hot path and sends others back. So we
+need to go from the character to something the core can use,
 and back again, without allocating.
 
 ## Options considered
 
-- **Raw characters:** no work, but nothing stops one tag's
-  value being used for another. F is a cancel request in tag
-  35 and a trade in tag 150.
-- **`valueOf` or a loop over `values()`:** `valueOf` looks up
-  the constant's name ("BUY"), not its character ('1').
-  `values()` copies its array on every call, so a loop over it
-  allocates.
-- **`Map<Character, Side>`:** boxes the key and hashes it on
-  every lookup.
-- **An array indexed by the character:** one read. It is
-  filled once, when the class loads.
+Why not `valueOf` or a `Map<Character, OrderStatus>`?
+
+- `valueOf` - Looks up the name of the constant ("BUY") and
+  not the character ('1'). We could loop over `values()`
+  instead, but that copies its array on every call.
+- `Map<Character, OrderStatus>` - Does look up by character,
+  but it boxes the key and hashes it.
+- An array indexed by the character - One read. The array is
+  allocated once, when the class loads, so a lookup is low
+  cost.
 
 ## Decision
 
-One enum per tag, and each constant holds its wire
-character.
+Based on the above it seems like the best plan would be to
+use one enum per tag, where each constant holds its wire
+character:
 
-| Tag | Enum | Direction | Constants |
-|---|---|---|---|
-| 54 | `Side` | read | BUY 1, SELL 2 |
-| 40 | `OrderType` | read | MARKET 1, LIMIT 2 |
-| 59 | `TimeInForce` | read | DAY 0, IOC 3 |
-| 39 | `OrderStatus` | sent | NEW 0, PARTIALLY_FILLED 1, FILLED 2, CANCELED 4, REJECTED 8, EXPIRED C |
-| 150 | `ExecType` | sent | NEW 0, CANCELED 4, REPLACED 5, REJECTED 8, EXPIRED C, TRADE F |
+- Read from the client: `Side` (54), `OrderType` (40) and
+  `TimeInForce` (59). These have a 128-slot array, with
+  `UNKNOWN` in every slot we do not use.
+- Only sent: `OrderStatus` (39) and `ExecType` (150). These
+  do not need an array because we do not decode them.
 
-The tags we read have a 128-slot array, one slot per ASCII
-character, with `UNKNOWN` in every slot we do not use. It is
-never `null`; a `null` would be a bug in our table. The tags
-we only send have no array, because we never decode them.
+One enum per tag stops us mixing up tags whose values look
+alike. e.g. F is a cancel request in tag 35 and a trade in
+tag 150.
 
-Reject reasons (103 and 102) are not part of this. They are
-numbers, not characters, and stay in the one reject-code enum
-from ADR 0009.
+Reject reasons (103 and 102) are numbers and not characters,
+so they stay in the one reject-code enum (ADR 0009).
+
+### Why byte?
+
+FIX arrives as ASCII bytes. The decoder reads a byte straight
+out of the buffer, and storing the wire value as a `byte`
+means we compare byte to byte with no conversion, at 1 byte
+per value. It's also exactly what the encoder writes back.
+
+### Why the cast?
+
+`'F'` is a `char` literal, which is 16 bits. Java lets a
+constant `char` go into a `byte` field without a cast, but
+not into a method or constructor argument, so `FILLED('2')`
+won't compile against a `byte` parameter. Hence `(byte) '2'`.
+It's the same reason in every enum.
 
 ## Consequences
 
-+ The compiler stops us passing an `ExecType` where an
-  `OrderStatus` is expected.
-+ A lookup costs one array read and allocates nothing. Enum
-  constants are made once per JVM.
-+ A client sending a character we do not support gets
-  `UNKNOWN`, which we can turn into a reject.
++ Constant-time lookup, zero allocation, and the compiler
+  catches an `ExecType` used as an `OrderStatus`.
++ A character we do not support gives `UNKNOWN`, which we can
+  reject. A `null` would mean a bug in our table.
 
-- `UNKNOWN` does not say what the client sent. The reject
+- `UNKNOWN` does not tell us what the client sent. The reject
   text (58) has to take that from the message.
-- `fromWire` reads one character, so the gateway must check
-  the field is one character long first (54=12 is not Buy).
-- Supporting a new value, e.g. sell short (54=5), means a new
-  constant.
+- Only one character is read, so the gateway has to check the
+  length of the field first (54=12 is not Buy).
+- Supporting a new value, e.g. sell short (54=5), means
+  adding a constant.
