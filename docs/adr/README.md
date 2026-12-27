@@ -15,3 +15,7 @@ is reached, before the code.
 | [0006. FIX engine: QuickFIX/J first, then Artio, and the media driver](0006-fix-engine.md) | 5, 7 | Proposed |
 | [0007. Kafka drop copy: key, serialisation and delivery guarantee](0007-kafka-drop-copy.md) | 9 | Proposed |
 | [0008. The venue's price-level structure](0008-venue-price-levels.md) | 3 | Proposed |
+| [0009. The order state machine and reject codes](0009-order-state-machine.md) | 1 | Accepted |
+| [0010. Venue outage and recovery](0010-venue-outage-and-recovery.md) | 5, 10 | Accepted |
+| [0011. Formatting prices](0011-price-format.md) | 1 | Accepted |
+| [0012. One enum per FIX tag](0012-fix-tag-enums.md) | 1 | Accepted |
