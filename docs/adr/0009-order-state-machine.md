@@ -26,8 +26,15 @@ pending states without breaking acceptance tests.
 
 ## Decision
 
-**States from day one:** New, PartiallyFilled, Filled,
-Cancelled, Rejected and Expired. 
+**States from day one:** PendingNew, New, PartiallyFilled,
+Filled, Cancelled, Rejected and Expired.
+
+PendingNew (39=A) is where every order starts, until the
+venue accepts or rejects it. We need it because New means the
+venue has accepted the order, and we never report a state
+that has not been confirmed (ADR 0010). It is only used
+internally for now; clients still see New first. Reporting it
+comes with the other pending states in Step 10.
 
 **Terminal states:** Filled, Cancelled, Rejected, Expired.
 - A *client* request on a terminal order (for example a
@@ -40,6 +47,42 @@ Cancelled, Rejected and Expired.
 - Fills can still arrive between a cancel request and its
   confirm; they are applied, which is why cancel request and
   cancel confirm are separate events.
+
+**Transition grid.** This is the table in `Transitions`.
+
+| | accept | reject | fill | cancel request | cancel confirm | replace request | expire |
+|---|---|---|---|---|---|---|---|
+| **PendingNew** | New | Rejected | VENUE | EARLY | VENUE | EARLY | VENUE |
+| **New** | VENUE | VENUE | PartiallyFilled or Filled | no change | Cancelled | New or REJECT | Expired |
+| **PartiallyFilled** | VENUE | VENUE | PartiallyFilled or Filled | no change | Cancelled | PartiallyFilled, Filled or REJECT | Expired |
+| **Filled** | VENUE | VENUE | VENUE | LATE | VENUE | LATE | VENUE |
+| **Cancelled** | VENUE | VENUE | VENUE | LATE | VENUE | LATE | VENUE |
+| **Rejected** | VENUE | VENUE | VENUE | LATE | VENUE | LATE | VENUE |
+| **Expired** | VENUE | VENUE | VENUE | LATE | VENUE | LATE | VENUE |
+
+- LATE is `TOO_LATE_TO_CANCEL` (35=9, 102=0).
+- EARLY is `ORDER_NOT_ACCEPTED_YET` (35=9, 102=99).
+- VENUE is `VENUE_OUT_OF_STEP`. This raises the alert and is
+  never sent to the client.
+- REJECT is a legal event with a bad quantity: below CumQty,
+  or outside 1 to 1,000,000,000. The order is untouched.
+
+**What the table decides.** A fill can be partial or final,
+so a cell cannot always know the next status. The table only
+says if the event is legal or which reject code it gets, and
+the method for that event works out the status from the
+quantities. The result is a `long`: 0 is legal and a negative
+value is a reject code, the same as `Price.parse`.
+
+**States and events.** The states are the `OrderStatus` enum
+(39), not a separate internal one. A replace request does the
+whole change; there is no replace confirm yet.
+
+**A second request while one is in flight.** This cannot
+happen in v1.0, as long as the core polls the venue after
+every input. Each request is answered before the next one is
+read. It is left to Step 10, when PendingCancel and
+PendingReplace arrive.
 
 **Quantities.** Invariant on every report: CumQty +
 LeavesQty <= OrderQty, with equality while the order is live

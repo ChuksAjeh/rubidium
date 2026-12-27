@@ -85,3 +85,23 @@ Tests that hold this decision:
 - "100.00005", "0" and "-1" are rejected with a reject code.
 - Quantity or price one past its bound is rejected; at the 
   bound it is accepted and the product does not overflow.
+
+## Addendum (27-12-2026)
+
+The Overflow section above says exact functions such as
+`multiplyExact` return error codes. They do not, they throw
+an `ArithmeticException`. So overflow is handled in two ways,
+depending on who can cause it:
+
+- Parsing a price - The client can cause this, so `parse`
+  checks the bound before it multiplies and returns the
+  `OVER_BOUND` reject code. It never throws for this.
+- Price x quantity - Both values are bounded at 1e9 before
+  they get here, so the most it can be is 10^18, which fits
+  in a `long`. If it still overflows then we skipped a check
+  and that is our bug. `Price.multiply` uses `multiplyExact`
+  and lets it throw.
+
+This is the same rule as ADR 0009: if the client can cause
+it, return a reject code; if only our code can cause it,
+throw.
