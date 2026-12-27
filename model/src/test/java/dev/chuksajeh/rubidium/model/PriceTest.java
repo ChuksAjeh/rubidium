@@ -8,6 +8,7 @@ import java.lang.management.ManagementFactory;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PriceTest {
 
@@ -278,19 +279,6 @@ class PriceTest {
         assertEquals(0, lowest);
     }
 
-    private static long bytesAllocatedByParsing(byte[] buf, int iterations) {
-        var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-        long sink = 0;
-        long before = mx.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < iterations; i++) {
-            sink += Price.parse(buf, 0, buf.length);
-        }
-        long after = mx.getCurrentThreadAllocatedBytes();
-        // using every result stops the JIT removing the parse calls
-        assertNotEquals(0, sink);
-        return after - before;
-    }
-
     @Test
     void formatKeepsOneFractionDigitForWholeValue() {
         byte[] out = new byte[11];
@@ -362,5 +350,69 @@ class PriceTest {
         assertEquals(6, len);
         // everything after the returned length must be untouched
         assertEquals("101.25XXXXX", new String(out));
+    }
+
+    @Test
+    void formatThrowsOnNullBuffer() {
+        assertThrows(NullPointerException.class, () -> Price.format(1012500, null, 0));
+    }
+
+    @Test
+    void formatThenParseGivesSameValue() {
+        byte[] out = new byte[11];
+        // a prime step, so every pattern of trailing and leading zeros turns up
+        for (long scaled = 1; scaled <= Price.BOUNDED_MAX; scaled += 997) {
+            int len = Price.format(scaled, out, 0);
+            assertEquals(scaled, Price.parse(out, 0, len));
+        }
+    }
+
+    @Test
+    void compareOrdersPrices() {
+        assertTrue(Price.compare(1000000, 1000200) < 0);
+        assertTrue(Price.compare(1000200, 1000000) > 0);
+        assertEquals(0, Price.compare(1000200, 1000200));
+    }
+
+    @Test
+    void multiplyKeepsPriceScale() {
+        // 100.02 x 500 = 50,010
+        assertEquals(500100000, Price.multiply(1000200, 500));
+    }
+
+    @Test
+    void multiplyAtBothBoundsDoesNotOverflow() {
+        assertEquals(1_000_000_000_000_000_000L, Price.multiply(Price.BOUNDED_MAX, Quantity.MAX));
+    }
+
+    @Test
+    void multiplyThrowsOnOverflowThatWrapsPositive() {
+        // 500.00 x 4 trillion shares wraps to a positive number, so a sign check would miss it
+        long price = 5000000;
+        long qty = 4_000_000_000_000L;
+        assertTrue(price * qty > 0);
+        assertThrows(ArithmeticException.class, () -> Price.multiply(price, qty));
+    }
+
+    @Test
+    void quantityCheckRejectsOutsideBounds() {
+        assertEquals(1, Quantity.check(1));
+        assertEquals(Quantity.MAX, Quantity.check(Quantity.MAX));
+        assertEquals(ErrorCode.QTY_OUT_OF_RANGE.value(), Quantity.check(0));
+        assertEquals(ErrorCode.QTY_OUT_OF_RANGE.value(), Quantity.check(-1));
+        assertEquals(ErrorCode.QTY_OUT_OF_RANGE.value(), Quantity.check(Quantity.MAX + 1));
+    }
+
+    private static long bytesAllocatedByParsing(byte[] buf, int iterations) {
+        var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long sink = 0;
+        long before = mx.getCurrentThreadAllocatedBytes();
+        for (int i = 0; i < iterations; i++) {
+            sink += Price.parse(buf, 0, buf.length);
+        }
+        long after = mx.getCurrentThreadAllocatedBytes();
+        // using every result stops the JIT removing the parse calls
+        assertNotEquals(0, sink);
+        return after - before;
     }
 }

@@ -4,6 +4,7 @@ import dev.chuksajeh.rubidium.model.enums.ErrorCode;
 
 public final class Price {
     private static final int SCALE_DIGITS = 4;
+    private static final int SCALE = 10_000;
     private static final int[] SCALE_TABLE = {1, 10, 100, 1000, 10000};
     public static final long BOUNDED_MAX = 1_000_000_000L;
 
@@ -44,6 +45,49 @@ public final class Price {
             return unscaled;
         }
         return scaleAndCheckBound(unscaled, end - fractionStart);
+    }
+
+    /**
+     * Takes a long and writes text bytes into the shared buffer returning how many
+     * were written. Trailing zeros are trimmed, but one digit is always kept after the point.
+     * The caller checks there is room (11 bytes is always enough). A price outside 0 to BOUNDED_MAX
+     * can only come from our own code, so it throws, before anything is written.
+     */
+    public static int format(long scaled, byte[] out, int off) {
+        if (scaled < 0 || scaled > BOUNDED_MAX) {
+            throw new IllegalStateException("price " + scaled + " is outside 0 to " + BOUNDED_MAX);
+        }
+        int whole = (int) (scaled / SCALE);
+        int fraction = (int) (scaled % SCALE);
+
+        int pos = off;
+        pos += writeDigits(whole, countDigits(whole), out, pos);
+        out[pos++] = '.';
+
+        // e.g. 2500 becomes 25 in 2 digits, and 0200 becomes 02, so the leading zero is kept.
+        int digits = SCALE_DIGITS;
+        while (digits > 1 && fraction % 10 == 0) {
+            fraction /= 10;
+            digits--;
+        }
+        pos += writeDigits(fraction, digits, out, pos);
+        return pos - off;
+    }
+
+    /**
+     * Negative if a is below b, 0 if they are equal, positive if a is above b.
+     */
+    public static int compare(long a, long b) {
+        return Long.compare(a, b);
+    }
+
+    /**
+     * Price x quantity, still at the price scale. With both inside their bounds (BOUNDED_MAX and Quantity.MAX)
+     * the most it can be is 10^18, which fits in a long. If it ever overflows a bound was skipped, which is
+     * our bug, so it throws an ArithmeticException.
+     */
+    public static long multiply(long price, long qty) {
+        return Math.multiplyExact(price, qty);
     }
 
     /**
@@ -117,19 +161,32 @@ public final class Price {
      */
     private static long scaleAndCheckBound(long unscaled, int decimals) {
         int requiredPad = SCALE_DIGITS - decimals;
-        long scaledResult = Math.multiplyExact(unscaled, SCALE_TABLE[requiredPad]);
-        if (scaledResult > BOUNDED_MAX) {
+        int scale = SCALE_TABLE[requiredPad];
+        // checked before multiplying, so it can never overflow and never throws.
+        if (unscaled > BOUNDED_MAX / scale) {
             return ErrorCode.OVER_BOUND.value();
         }
+        long scaledResult = unscaled * scale;
         return scaledResult == 0 ? ErrorCode.NEGATIVE_OR_ZERO.value() : scaledResult;
     }
 
+    private static int countDigits(int value) {
+        int digits = 1;
+        for (int rest = value / 10; rest > 0; rest /= 10) {
+            digits++;
+        }
+        return digits;
+    }
+
     /**
-     * Takes a long and writes text bytes into the shared buffer returning how many
-     * were written.
-     *
+     * Writes value as exactly the given number of digits, from the right, so short values get leading zeros.
      */
-    public static int format(long scaled, byte[] out, int off) { /* you */
-        return 0;
+    private static int writeDigits(int value, int digits, byte[] out, int off) {
+        int rest = value;
+        for (int i = off + digits - 1; i >= off; i--) {
+            out[i] = (byte) ('0' + rest % 10);
+            rest /= 10;
+        }
+        return digits;
     }
 }
