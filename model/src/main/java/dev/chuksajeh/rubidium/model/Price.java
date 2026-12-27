@@ -30,38 +30,94 @@ public final class Price {
             return ErrorCode.EMPTY.value();
         }
 
-        long result = 0;
-        int decimals = 0;
-        boolean decimalFound = false;
-        for (int i = off; i < off + len; i++) {
-            if (buf[i] == '-') {
-                return i == off ? ErrorCode.NEGATIVE_OR_ZERO.value() : ErrorCode.JUNK.value();
-            }
-            boolean isDigit = buf[i] >= '0' && buf[i] <= '9';
-            if (isDigit) {
-                if (decimals == SCALE_DIGITS) {
-                    return ErrorCode.TOO_MANY_DECIMALS.value();
-                }
-                int digit = buf[i] - '0';
-                if (!(result > (BOUNDED_MAX - digit) / 10)) {
-                    result = result * 10 + digit;
-                } else {
-                    return ErrorCode.OVER_BOUND.value();
-                }
+        int end = off + len;
+        int dot = indexOfDot(buf, off, end);
+        long whole = parseIntegerPart(buf, off, dot);
+        if (whole < 0) {
+            return whole;
+        }
 
-            } else if (buf[i] == '.' && !decimalFound) {
-                decimalFound = true;
-                continue;
-            } else {
-                return ErrorCode.JUNK.value();
-            }
-            if (decimalFound) {
-                decimals++;
+        // with no decimal point, dot == end and the fraction is empty.
+        int fractionStart = Math.min(dot + 1, end);
+        long unscaled = parseFractionPart(buf, fractionStart, end, whole);
+        if (unscaled < 0) {
+            return unscaled;
+        }
+        return scaleAndCheckBound(unscaled, end - fractionStart);
+    }
+
+    /**
+     * Index of the first decimal point in [from, end), or end if there is none.
+     */
+    private static int indexOfDot(byte[] buf, int from, int end) {
+        int i = from;
+        while (i < end && buf[i] != '.') {
+            i++;
+        }
+        return i;
+    }
+
+    /**
+     * Reads the digits before the decimal point. Returns their value, or a negative reject code.
+     */
+    private static long parseIntegerPart(byte[] buf, int from, int end) {
+        if (from < end && buf[from] == '-') {
+            return ErrorCode.NEGATIVE_OR_ZERO.value();
+        }
+        long result = 0;
+        for (int i = from; i < end; i++) {
+            result = appendDigit(result, buf[i]);
+            if (result < 0) {
+                return result;
             }
         }
-        //we need to scale pad depending on number of decimals. e.g. 100 = no decimals needs 4 for 1000000.
+        return result;
+    }
+
+    /**
+     * Carries on from the integer part with the digits after the decimal point, so 101 then "25" gives 10125.
+     * Returns the unscaled value, or a negative reject code.
+     */
+    private static long parseFractionPart(byte[] buf, int from, int end, long whole) {
+        long result = whole;
+        for (int i = from; i < end; i++) {
+            if (i - from == SCALE_DIGITS && isDigit(buf[i])) {
+                return ErrorCode.TOO_MANY_DECIMALS.value();
+            }
+            result = appendDigit(result, buf[i]);
+            if (result < 0) {
+                return result;
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Adds one digit to the end of result. Returns a negative reject code if b is not a digit
+     * or the value would pass the bound.
+     */
+    private static long appendDigit(long result, byte b) {
+        if (!isDigit(b)) {
+            return ErrorCode.JUNK.value();
+        }
+        int digit = b - '0';
+        if (result > (BOUNDED_MAX - digit) / 10) {
+            return ErrorCode.OVER_BOUND.value();
+        }
+        return result * 10 + digit;
+    }
+
+    private static boolean isDigit(byte b) {
+        return b >= '0' && b <= '9';
+    }
+
+    /**
+     * Pads the value to 4 decimals, e.g. 100 has no decimals so needs 4 more digits: 1000000.
+     * Returns the scaled price, or a negative reject code if it is zero or over the bound.
+     */
+    private static long scaleAndCheckBound(long unscaled, int decimals) {
         int requiredPad = SCALE_DIGITS - decimals;
-        long scaledResult = Math.multiplyExact(result, SCALE_TABLE[requiredPad]);
+        long scaledResult = Math.multiplyExact(unscaled, SCALE_TABLE[requiredPad]);
         if (scaledResult > BOUNDED_MAX) {
             return ErrorCode.OVER_BOUND.value();
         }
