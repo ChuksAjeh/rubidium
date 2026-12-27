@@ -19,3 +19,4 @@ is reached, before the code.
 | [0010. Venue outage and recovery](0010-venue-outage-and-recovery.md) | 5, 10 | Accepted |
 | [0011. Formatting prices](0011-price-format.md) | 1 | Accepted |
 | [0012. One enum per FIX tag](0012-fix-tag-enums.md) | 1 | Accepted |
+| [0013. The order pool](0013-order-pool.md) | 1 | Accepted |
