@@ -290,4 +290,77 @@ class PriceTest {
         assertNotEquals(0, sink);
         return after - before;
     }
+
+    @Test
+    void formatKeepsOneFractionDigitForWholeValue() {
+        byte[] out = new byte[11];
+        int len = Price.format(1000000, out, 0);
+        assertEquals("100.0", new String(out, 0, len));
+    }
+
+    @Test
+    void formatKeepsZeroInsideFraction() {
+        byte[] out = new byte[11];
+        int len = Price.format(1000200, out, 0);
+        assertEquals("100.02", new String(out, 0, len));
+    }
+
+    @Test
+    void formatTrimsTrailingZeros() {
+        byte[] out = new byte[11];
+        int len = Price.format(1012500, out, 0);
+        assertEquals("101.25", new String(out, 0, len));
+    }
+
+    @Test
+    void formatPadsSmallestValueWithLeadingZeros() {
+        byte[] out = new byte[11];
+        int len = Price.format(1, out, 0);
+        assertEquals("0.0001", new String(out, 0, len));
+    }
+
+    @Test
+    void formatAcceptsValueAtBound() {
+        byte[] out = new byte[11];
+        int len = Price.format(1_000_000_000, out, 0);
+        assertEquals("100000.0", new String(out, 0, len));
+    }
+
+    @Test
+    void formatThrowsOnValueOneTickAboveBound() {
+        byte[] out = new byte[11];
+        assertThrows(IllegalStateException.class, () -> Price.format(1_000_000_001, out, 0));
+    }
+
+    @Test
+    void formatKeepsOneFractionDigitForZero() {
+        byte[] out = new byte[11];
+        int len = Price.format(0, out, 0);
+        assertEquals("0.0", new String(out, 0, len));
+    }
+
+    @Test
+    void formatThrowsOnNegativeValue() {
+        byte[] out = new byte[11];
+        assertThrows(IllegalStateException.class, () -> Price.format(-1, out, 0));
+    }
+
+    @Test
+    void formatStartsWritingAtOffset() {
+        String data = "44=XXXXXXXXXXX";
+        byte[] out = data.getBytes();
+        int len = Price.format(1012500, out, 3);
+        // the "44=" before the offset must still be there
+        assertEquals("44=101.25", new String(out, 0, 3 + len));
+    }
+
+    @Test
+    void formatReturnsNumberOfBytesWritten() {
+        String data = "XXXXXXXXXXX";
+        byte[] out = data.getBytes();
+        int len = Price.format(1012500, out, 0);
+        assertEquals(6, len);
+        // everything after the returned length must be untouched
+        assertEquals("101.25XXXXX", new String(out));
+    }
 }
