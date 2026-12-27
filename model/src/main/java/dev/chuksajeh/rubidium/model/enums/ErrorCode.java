@@ -7,7 +7,12 @@ public enum ErrorCode {
     TOO_MANY_DECIMALS(-4L, 99, 99, "Price has more than 4 decimal places"),
     OVER_BOUND(-5L, 99, 99, "Price is above the maximum allowed"),
     TOO_LATE_TO_CANCEL(-6L, -1, 0, "Order is already filled, cancelled, rejected or expired"),
-    REPLACE_BELOW_CUM_QTY(-7L, -1, 99, "New quantity is below the quantity already filled");
+    REPLACE_BELOW_CUM_QTY(-7L, -1, 99, "New quantity is below the quantity already filled"),
+    ORDER_NOT_ACCEPTED_YET(-8L, -1, 99, "Order has not been accepted yet"),
+    /** The venue sent an event that does not fit our state. Raise an alert; it is never sent to the client. */
+    VENUE_OUT_OF_STEP(-9L, -1, -1, "Venue event does not match the order's state"),
+    QTY_OUT_OF_RANGE(-10L, 13, 99, "Quantity must be between 1 and 1000000000"),
+    CL_ORD_ID_LENGTH(-11L, 99, 99, "ClOrdID is empty or too long");
 
     private static final ErrorCode[] BY_CODE = new ErrorCode[values().length + 1];
 
@@ -48,7 +53,7 @@ public enum ErrorCode {
         return ordRejReason;
     }
 
-    /** FIX tag 102 (CxlRejReason) for the 35=9 reject. A replace carries a price, so the price codes have one too. */
+    /** FIX tag 102 (CxlRejReason) for the 35=9 reject, or -1 if unused. A replace carries a price, so price codes have one. */
     public int cxlRejReason() {
         return cxlRejReason;
     }

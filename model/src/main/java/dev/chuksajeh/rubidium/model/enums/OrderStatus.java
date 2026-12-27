@@ -4,6 +4,8 @@ package dev.chuksajeh.rubidium.model.enums;
  * FIX tag 39: where the order stands now. Only sent, never read, so there is no decode table.
  */
 public enum OrderStatus {
+    /** Waiting for the venue to accept or reject the order. Internal for now. */
+    PENDING_NEW((byte) 'A'),
     NEW((byte) '0'),
     PARTIALLY_FILLED((byte) '1'),
     FILLED((byte) '2'),
@@ -23,6 +25,6 @@ public enum OrderStatus {
     }
 
     public boolean isTerminal() {
-        return this != NEW && this != PARTIALLY_FILLED;
+        return this != PENDING_NEW && this != NEW && this != PARTIALLY_FILLED;
     }
 }
